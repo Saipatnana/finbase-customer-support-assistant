@@ -15,7 +15,8 @@ langchain-google-genai
 # Embeddings and vector database
 chromadb
 onnxruntime
-tokenizers
+# PolicyEncoder uses the 0.23 padding and truncation API.
+tokenizers==0.23.3
 huggingface-hub
 
 # Data processing and evaluation
