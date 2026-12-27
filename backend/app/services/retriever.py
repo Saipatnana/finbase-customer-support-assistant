@@ -3,8 +3,8 @@ from pathlib import Path
 import chromadb
 from langchain_core.documents import Document
 
-from ..config import EMBEDDING_MODEL, EMBEDDING_REVISION, VECTOR_STORE_DIR
-from .vector_store import COLLECTION_NAME, load_embedding_model
+from ..config import COLLECTION_NAME, EMBEDDING_MODEL, EMBEDDING_REVISION, VECTOR_STORE_DIR
+from .embeddings import PolicyEncoder
 
 
 class PolicyRetriever:
@@ -24,7 +24,7 @@ class PolicyRetriever:
             or metadata.get("revision") != EMBEDDING_REVISION
         ):
             raise ValueError("The FinBase index was built with a different embedding model.")
-        self.encoder = load_embedding_model(local_files_only=local_files_only)
+        self.encoder = PolicyEncoder(local_files_only=local_files_only)
 
     def search(self, question: str, *, top_k: int = 5) -> list[tuple[Document, float]]:
         """Return ranked source chunks and their cosine distances (smaller is closer)."""
@@ -35,7 +35,7 @@ class PolicyRetriever:
             raise ValueError("top_k must be positive.")
         if not self.collection.count():
             return []
-        query_vectors = self.encoder.encode_query([question], normalize_embeddings=True)
+        query_vectors = self.encoder.encode([question])
         results = self.collection.query(
             query_embeddings=query_vectors,
             n_results=top_k,

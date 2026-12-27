@@ -8,7 +8,6 @@ from pydantic import BaseModel, StringConstraints
 
 from .config import BACKEND_DIR
 from .services.answering import PolicyAnswer, PolicyAnswerer, gemini_generators
-from .services.retriever import PolicyRetriever
 
 
 logger = logging.getLogger(__name__)
@@ -22,9 +21,16 @@ class ChatRequest(BaseModel):
 
 
 @lru_cache
+def get_retriever():
+    from .services.retriever import PolicyRetriever
+
+    return PolicyRetriever(local_files_only=True)
+
+
+@lru_cache
 def get_answerer() -> PolicyAnswerer:
     classify, generate = gemini_generators()
-    return PolicyAnswerer(PolicyRetriever(), classify, generate)
+    return PolicyAnswerer(get_retriever, classify, generate)
 
 
 @app.get("/api/health")

@@ -3,15 +3,15 @@ import json
 import os
 import re
 from collections.abc import Callable
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from dotenv import load_dotenv
 from langchain_core.documents import Document
-from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 
 from ..config import BACKEND_DIR
-from .retriever import PolicyRetriever
+if TYPE_CHECKING:
+    from .retriever import PolicyRetriever
 
 
 INSUFFICIENT_EVIDENCE = "I couldn't find enough information in the FinBase policies to answer that question."
@@ -79,6 +79,8 @@ def numeric_values(text: str) -> set[str]:
 
 
 def gemini_generators() -> tuple[Callable[[str], IntentDraft], Callable[[str], AnswerDraft]]:
+    from langchain_google_genai import ChatGoogleGenerativeAI
+
     load_dotenv(BACKEND_DIR / ".env.local")
     load_dotenv(BACKEND_DIR / ".env")
     model = os.environ.get("GEMINI_MODEL")
@@ -106,13 +108,13 @@ def gemini_generators() -> tuple[Callable[[str], IntentDraft], Callable[[str], A
 class PolicyAnswerer:
     def __init__(
         self,
-        retriever: PolicyRetriever,
+        get_retriever: Callable[[], "PolicyRetriever"],
         classify: Callable[[str], IntentDraft],
         generate: Callable[[str], AnswerDraft],
         *,
         max_distance: float = 0.65,
     ):
-        self.retriever = retriever
+        self.get_retriever = get_retriever
         self.classify = classify
         self.generate = generate
         self.max_distance = max_distance
@@ -128,7 +130,7 @@ class PolicyAnswerer:
         search_query = f"{previous_question}\n{question}" if previous_question else question
         passages = {
             f"P{rank}": document
-            for rank, (document, distance) in enumerate(self.retriever.search(search_query), 1)
+            for rank, (document, distance) in enumerate(self.get_retriever().search(search_query), 1)
             if distance <= self.max_distance
         }
         if not passages:
@@ -170,9 +172,11 @@ class PolicyAnswerer:
 
 
 if __name__ == "__main__":
+    from .retriever import PolicyRetriever
+
     parser = argparse.ArgumentParser(description="Ask the indexed FinBase policies a question.")
     parser.add_argument("question")
     args = parser.parse_args()
     classify, generate = gemini_generators()
-    answerer = PolicyAnswerer(PolicyRetriever(), classify, generate)
+    answerer = PolicyAnswerer(PolicyRetriever, classify, generate)
     print(answerer.answer(args.question).model_dump_json(indent=2))

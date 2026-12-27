@@ -5,22 +5,13 @@ from pathlib import Path
 
 import chromadb
 from langchain_core.documents import Document
-from sentence_transformers import SentenceTransformer
 
-from ..config import EMBEDDING_MODEL, EMBEDDING_REVISION, VECTOR_STORE_DIR
+from ..config import COLLECTION_NAME, EMBEDDING_MODEL, EMBEDDING_REVISION, VECTOR_STORE_DIR
 from .chunking import load_chunks
+from .embeddings import PolicyEncoder
 
 
-COLLECTION_NAME = "finbase_policies"
-BATCH_SIZE = 64
-
-
-def load_embedding_model(*, local_files_only: bool = False) -> SentenceTransformer:
-    return SentenceTransformer(
-        EMBEDDING_MODEL,
-        revision=EMBEDDING_REVISION,
-        local_files_only=local_files_only,
-    )
+BATCH_SIZE = 16
 
 
 def chunk_id(chunk: Document) -> str:
@@ -54,12 +45,12 @@ def build_index(
     existing_ids = set(collection.get(include=[])["ids"])
     new_ids = sorted(chunks.keys() - existing_ids)
     if new_ids:
-        encoder = load_embedding_model(local_files_only=local_files_only)
+        encoder = PolicyEncoder(local_files_only=local_files_only)
     for start in range(0, len(new_ids), BATCH_SIZE):
         ids = new_ids[start : start + BATCH_SIZE]
         batch = [chunks[identifier] for identifier in ids]
         texts = [chunk.page_content for chunk in batch]
-        vectors = encoder.encode_document(texts, normalize_embeddings=True)
+        vectors = encoder.encode(texts)
         collection.upsert(
             ids=ids,
             embeddings=vectors,

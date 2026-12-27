@@ -17,6 +17,11 @@ passages from repeated FAQs can each count as relevant.
 | Precision@5 | 96.7% |
 | Mean reciprocal rank@5 | 0.958 |
 
+The quantized MiniLM ONNX runtime used for the memory-constrained deployment
+was evaluated on a rebuilt 1,511-chunk index. It found evidence in the top five
+for 12 of 12 supported questions, with 91.7% precision@5 and 0.896 mean
+reciprocal rank@5. The table above records the original PyTorch baseline.
+
 Results are from the 1,511-chunk Chroma index using all-MiniLM-L6-v2. The
 Luxe annual fee case first found relevant evidence at rank two. The three
 unsupported queries had nearest cosine distances from 0.410 to 0.442.

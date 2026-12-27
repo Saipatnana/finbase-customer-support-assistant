@@ -8,24 +8,18 @@ python-dotenv
 pymupdf
 
 # LangChain
-langchain
 langchain-core
 langchain-text-splitters
 langchain-google-genai
-langchain-huggingface
-langchain-chroma
 
 # Embeddings and vector database
-sentence-transformers
 chromadb
-torch
+onnxruntime
+tokenizers
+huggingface-hub
 
 # Data processing and evaluation
 numpy
-pandas
-
-# Hybrid retrieval
-rank-bm25
 
 # Testing
 pytest
