@@ -1,0 +1,80 @@
+:root {
+  font-family: Inter, system-ui, sans-serif;
+  color: #14292e;
+  background: #edf3f1;
+  line-height: 1.55;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; }
+button, textarea, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .55; }
+button:focus-visible, summary:focus-visible, textarea:focus-visible, input:focus-visible {
+  outline: 2px solid #137669;
+  outline-offset: 3px;
+}
+
+main {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100dvh;
+  background: #fff;
+  overflow: hidden;
+}
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .9rem 1.5rem; color: #fff; background: #113b39;
+}
+.brand { display: flex; align-items: center; gap: .65rem; font-weight: 700; }
+.mark {
+  display: grid; place-items: center; width: 1.9rem; height: 1.9rem;
+  border-radius: .45rem; background: #b9edc5; color: #113b39;
+}
+.reset { color: #fff; background: transparent; border: 1px solid #66908a; border-radius: .5rem; padding: .35rem .8rem; }
+.reset:hover:not(:disabled) { background: #21514c; }
+.workspace { display: grid; grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr); }
+aside { padding: 1.5rem; background: #f3f8f5; border-right: 1px solid #dce7e4; overflow: auto; }
+h1 { margin: 0; font-size: 1.55rem; letter-spacing: -.035em; line-height: 1.2; }
+aside p { margin: .6rem 0 1.4rem; color: #495e58; font-size: .91rem; }
+.chat { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.conversation { background: #fff; padding: 1.55rem clamp(1rem, 3vw, 2.25rem); overflow: auto; overflow-wrap: anywhere; }
+.examples { display: grid; gap: .55rem; }
+h2, h3 { font-size: .92rem; margin: 0 0 .4rem; }
+.examples button {
+  display: flex; gap: .5rem; justify-content: space-between; align-items: center;
+  text-align: left; border: 1px solid #d4e3db; background: #fff;
+  border-radius: .55rem; padding: .55rem .75rem; color: #174e46; font-size: .88rem;
+}
+.examples button:hover { background: #e7f4ed; }
+.question, .answer { border-radius: .75rem; padding: .85rem 1rem; }
+.question { width: fit-content; max-width: 85%; margin: .5rem 0 1rem auto; background: #dbefe5; border-bottom-right-radius: .25rem; }
+.answer { width: fit-content; max-width: 92%; background: #f2f6f5; margin-bottom: 1.25rem; border: 1px solid #e0ebe7; border-bottom-left-radius: .25rem; }
+.welcome { padding: 1.1rem 1.25rem; margin-top: .25rem; }
+.welcome h2 { font-size: 1.08rem; }
+.answer p { margin: 0; white-space: pre-wrap; }
+.sources { margin-top: .75rem; padding-top: .65rem; border-top: 1px solid #d7e6e2; }
+details { margin-top: .35rem; font-size: .87rem; }
+summary { cursor: pointer; color: #175a50; }
+blockquote { margin: .5rem 0 .75rem 1rem; padding-left: .75rem; border-left: 2px solid #8ab2a8; }
+.status { color: #496663; }
+form { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid #dce7e4; background: #fff; }
+form > label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .45rem; }
+.composer { display: flex; align-items: flex-end; gap: .75rem; }
+textarea { width: 100%; resize: vertical; min-height: 3.2rem; max-height: 9rem; border: 1px solid #9cb7b0; border-radius: .55rem; padding: .6rem .75rem; }
+.send { border: 0; background: #145c52; color: #fff; padding: .66rem 1.15rem; border-radius: .55rem; }
+.send:not(:disabled):hover { background: #10473f; }
+.follow-up { display: flex; gap: .45rem; align-items: center; margin: .7rem 0 0; color: #3d5554; }
+.error { color: #8c2538; margin: .6rem 0 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 43rem) {
+  .workspace { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  aside { border-right: 0; border-bottom: 1px solid #dce7e4; }
+  header, aside, .conversation, form { padding: 1rem; }
+  aside p { margin-bottom: .8rem; }
+  .examples { display: flex; overflow-x: auto; }
+  .examples button { flex: 0 0 auto; white-space: nowrap; }
+}
