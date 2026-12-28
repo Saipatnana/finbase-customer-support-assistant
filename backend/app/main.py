@@ -2,21 +2,24 @@ import logging
 from functools import lru_cache
 from typing import Annotated
 
+from anyio import fail_after, to_thread
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 from .config import BACKEND_DIR
-from .services.answering import PolicyAnswer, PolicyAnswerer, gemini_generators
+from .services.answering import ChatTurn, PolicyAnswer, PolicyAnswerer, gemini_generators
 
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="FinBase Customer Support API", version="0.1.0")
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+CHAT_TIMEOUT_SECONDS = 65
 
 
 class ChatRequest(BaseModel):
     question: Question
+    history: list[ChatTurn] = Field(default_factory=list, max_length=20)
     previous_question: Question | None = None
 
 
@@ -39,10 +42,15 @@ def health() -> dict[str, str]:
 
 
 @app.post("/api/chat", response_model=PolicyAnswer)
-def chat(request: ChatRequest) -> PolicyAnswer:
+async def chat(request: ChatRequest) -> PolicyAnswer:
     try:
-        answerer = get_answerer()
-        return answerer.answer(request.question, previous_question=request.previous_question)
+        with fail_after(CHAT_TIMEOUT_SECONDS):
+            answerer = await to_thread.run_sync(get_answerer, abandon_on_cancel=True)
+            return await answerer.answer(
+                request.question, history=request.history, previous_question=request.previous_question
+            )
+    except TimeoutError:
+        raise HTTPException(status_code=504, detail="The assistant took too long to reply. Please try again.") from None
     except Exception as exc:
         logger.warning("FinBase answer service failed (%s)", type(exc).__name__)
         raise HTTPException(

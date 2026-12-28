@@ -2,6 +2,17 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 
+const historyKey = 'finbase-chat-history'
+
+function loadTurns() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(historyKey) || '[]')
+    return Array.isArray(saved) ? saved : []
+  } catch {
+    return []
+  }
+}
+
 const examples = [
   ['Payments & UPI', 'When will a failed UPI payment be refunded?'],
   ['Personal loans', 'What happens if I close my personal loan at 18 months?'],
@@ -24,14 +35,20 @@ function Sources({ sources }) {
 }
 
 function App() {
-  const [turns, setTurns] = useState([])
+  const [turns, setTurns] = useState(loadTurns)
   const [question, setQuestion] = useState('')
-  const [followUp, setFollowUp] = useState(false)
   const [pending, setPending] = useState('')
   const [error, setError] = useState('')
   const end = useRef(null)
   const input = useRef(null)
-  const previousTopic = turns.findLast(({ result }) => result.status === 'answered')?.topic
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(historyKey, JSON.stringify(turns))
+    } catch {
+      // The conversation remains available in memory if browser storage is unavailable.
+    }
+  }, [turns])
 
   useEffect(() => {
     if (turns.length || pending) end.current?.scrollIntoView({ block: 'nearest' })
@@ -42,22 +59,32 @@ function App() {
     const text = question.trim()
     if (!text || pending) return
 
-    const parent = followUp ? previousTopic : undefined
+    const history = turns.slice(-20).map(({ text, result }) => ({
+      question: text,
+      answer: result.answer.slice(0, 3000),
+    }))
     setError('')
     setPending(text)
+    const timeout = AbortSignal.timeout(70000)
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: text, previous_question: parent }),
+        signal: timeout,
+        body: JSON.stringify({ question: text, history }),
       })
+      if (response.status === 504) {
+        setError('The assistant took too long to reply. Please try again.')
+        return
+      }
       if (!response.ok) throw new Error('Request failed')
       const result = await response.json()
-      setTurns((history) => [...history, { text, topic: parent ?? text, result }])
+      setTurns((previousTurns) => [...previousTurns, { text, result }])
       setQuestion('')
-      setFollowUp(false)
     } catch {
-      setError('The assistant is temporarily unavailable. Please try again.')
+      setError(timeout.aborted
+        ? 'The assistant took too long to reply. Please try again.'
+        : 'The assistant is temporarily unavailable. Please try again.')
     } finally {
       setPending('')
     }
@@ -71,7 +98,6 @@ function App() {
           onClick={() => {
             setTurns([])
             setQuestion('')
-            setFollowUp(false)
             setError('')
             input.current?.focus()
           }}>New chat</button>
@@ -83,7 +109,6 @@ function App() {
           <nav aria-label="Suggested questions" className="examples">
             {examples.map(([label, example]) => (
               <button key={label} type="button" disabled={Boolean(pending)} onClick={() => {
-                setFollowUp(false)
                 setQuestion(example)
                 input.current?.focus()
               }}><span>{label}</span><span aria-hidden="true">↗</span></button>
@@ -129,13 +154,6 @@ function App() {
             placeholder="Ask about a product or policy" />
           <button className="send" disabled={Boolean(pending) || !question.trim()}>Send</button>
         </div>
-        {previousTopic && (
-          <label className="follow-up">
-            <input type="checkbox" checked={followUp} disabled={Boolean(pending)}
-              onChange={(event) => setFollowUp(event.target.checked)} />
-            Use the previous topic for this follow-up
-          </label>
-        )}
         {error && <p role="alert" className="error">{error}</p>}
       </form>
       </div>

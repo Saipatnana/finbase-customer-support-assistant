@@ -57,13 +57,16 @@ policy clause are retained when identified. Unchanged chunks reuse their
 existing vectors when the index is rebuilt.
 
 For policy questions, the backend retrieves up to five passages and keeps
-candidates with cosine distance at most `0.65`. When a user enables the
-follow-up option, the previous policy topic is included in retrieval and passed
-to Gemini as context. Gemini receives the current question for intent
-classification, and retrieved passages are sent for policy answer generation
+candidates with cosine distance at most `0.65`. Chat automatically sends up to
+20 recent question-and-answer turns. Gemini receives that history for intent
+classification and rewrites follow-ups into standalone search queries.
+Retrieved passages are sent for policy answer generation
 when eligible evidence is available. The backend checks that quotes match
 retrieved text, builds citations from stored metadata, and checks that numeric
 values in the answer appear in the cited quotes.
+
+The conversation is kept in the current browser tab across refreshes.
+Use **New chat** to clear it and start a fresh conversation.
 
 ## Local setup
 
@@ -87,7 +90,7 @@ already exists, update it in place. Then build the index and the UI:
 .\backend\venv\Scripts\python.exe -m backend.app.services.vector_store
 npm.cmd --prefix frontend ci
 npm.cmd --prefix frontend run build
-.\backend\venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+.\backend\venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 5
 ```
 
 Open **http://127.0.0.1:8000** for chat and
@@ -124,17 +127,23 @@ Example request body for `POST /api/chat`:
 
 ```json
 {
-  "question": "What charge applies if I close my personal loan after 26 months?",
-  "previous_question": "What are the FinBase personal loan foreclosure charges?"
+  "question": "What about after 26 months?",
+  "history": [
+    {
+      "question": "What are the FinBase personal loan foreclosure charges?",
+      "answer": "The charge depends on when the loan is closed."
+    }
+  ]
 }
 ```
 
-`previous_question` is optional. Both fields accept up to 1,000 characters
-after trimming whitespace. Responses use `answered`, `conversation`, or
+`history` is optional and accepts up to 20 turns, with up to 1,000 characters
+per question and 3,000 per answer. The current question accepts up to 1,000
+characters after trimming whitespace. Responses use `answered`, `conversation`, or
 `insufficient_evidence` as their status. An `answered` response includes
 sources with `source`, `page`, `quote`, and optional `section` and
 `policy_clause` values. Invalid input returns HTTP 422. Service failures
-return HTTP 503.
+return HTTP 503. Chat requests that exceed the response deadline return HTTP 504.
 
 ## Evaluation
 
